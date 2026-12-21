@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arcana Shop | Unisex Streetwear</title>
+  <link rel="icon" type="image/jpeg" href="/images/clothes/logo.jpg">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/pages/home.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <nav class="navbar" aria-label="Main navigation">
+        <a href="#hero" class="brand-wrap">
+          <img src="/images/clothes/logo.jpg" alt="Arcana Shop logo" class="brand-logo">
+          <span class="brand-link marker-link">Arcana Shop</span>
+        </a>
+
+        <ul class="nav-links">
+          <li><a href="#hero" class="nav-link marker-link">Home</a></li>
+          <li><a href="#shop" class="nav-link marker-link">Shop</a></li>
+          <li><a href="#who-are-we" class="nav-link marker-link">Who are we</a></li>
+          <li><a href="#contact" class="nav-link marker-link">Contact us</a></li>
+        </ul>
+
+        <a href="/pages/cart.html" class="cart-link" aria-label="View shopping cart">
+          <img src="/images/icons/cart.svg" alt="Cart" class="cart-icon">
+          <span id="cart-count" class="cart-count">0</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="hero" class="section">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <h1 class="hero-title">built for everyday wear.</h1>
+          <p class="hero-subtitle">Heavyweight cuts, clean silhouettes, and limited seasonal drops delivered straight to your door.</p>
+          <a href="#shop" class="btn btn-pill">Shop now</a>
+        </div>
+
+        <div class="hero-media">
+          <img src="/images/clothes/hoodies.jpeg" alt="Unisex streetwear hoodies" class="hero-image">
+        </div>
+      </div>
+    </section>
+
+    <section id="shop" class="section">
+      <div class="container">
+        <h2 class="section-title">Shop</h2>
+        <div id="shop-container"></div>
+      </div>
+    </section>
+
+    <section id="who-are-we" class="section">
+      <div class="container about-grid">
+        <div class="about-content">
+          <h2 class="section-title">Who are we</h2>
+          <p class="about-text">young algerian blood trying to make you unique </p>
+          <p class="about-text">everything you see in the shop is by hand <br>your design is not printed anywhere.</p>
+        </div>
+
+        <div id="about-slider" class="about-slider">
+          <img src="/images/vesion.jpg" alt="Brand vision" class="about-slide is-active">
+          <img src="/images/drawing.jpg" alt="Design sketch" class="about-slide">
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="section">
+      <div class="container contact-grid">
+        <div class="contact-content">
+          <h2 class="section-title">Contact us</h2>
+          <div class="contact-list">
+            <div class="contact-item">
+              <span class="contact-label">Phone</span>
+              <a href="tel:+213555000000" class="contact-value marker-link">+213 555 00 00 00</a>
+            </div>
+
+            <div class="contact-item">
+              <span class="contact-label">Instagram</span>
+              <a href="https://instagram.com/yourbrand" target="_blank" rel="noopener noreferrer" class="contact-value marker-link">@yourbrand</a>
+            </div>
+
+            <div class="contact-item">
+              <span class="contact-label">Email</span>
+              <a href="mailto:contact@yourbrand.com" class="contact-value marker-link">contact@yourbrand.com</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="contact-media">
+          <img src="/images/starts.jpeg" alt="Contact visual" class="contact-image">
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Cash on delivery across Algeria.</p>
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/cart.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/shop.js"></script>
+  <script src="/js/about-slider.js"></script>
+</body>
+</html>
