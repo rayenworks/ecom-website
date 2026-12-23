@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Details | Arcana Shop</title>
+  <link rel="icon" type="image/jpeg" href="/images/clothes/logo.jpg">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/pages/admin.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <nav class="admin-nav" aria-label="Owner navigation">
+        <a href="/pages/admin/dashboard.html" class="brand-link marker-link">Owner Panel</a>
+
+        <ul class="admin-nav-links">
+          <li><a href="/pages/admin/dashboard.html" class="nav-link marker-link">Dashboard</a></li>
+          <li><a href="/pages/admin/products.html" class="nav-link marker-link">Products</a></li>
+          <li><a href="/pages/admin/orders.html" class="nav-link marker-link">Orders</a></li>
+          <li><a href="/" class="nav-link marker-link">View store</a></li>
+        </ul>
+
+        <button id="logout-btn" type="button" class="btn">Logout</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="container">
+      <div class="admin-toolbar">
+        <h1 class="admin-page-title">Order Details</h1>
+        <a href="/pages/admin/orders.html" class="btn">Back to orders</a>
+      </div>
+
+      <p id="order-details-feedback" class="feedback-message"></p>
+
+      <div id="order-details-content" class="is-hidden">
+        <div class="details-grid">
+          <section class="card details-card">
+            <h2 class="admin-section-title">Customer Information</h2>
+            <div id="customer-info-list" class="details-list"></div>
+          </section>
+
+          <section class="card details-card">
+            <h2 class="admin-section-title">Order Status</h2>
+            <form id="status-update-form" class="admin-form">
+              <div class="form-field">
+                <label for="order-status-select" class="form-label">Current status</label>
+                <select id="order-status-select" class="form-select">
+                  <option value="new">New</option>
+                  <option value="confirmed">Confirmed</option>
+                  <option value="shipped">Shipped</option>
+                  <option value="delivered">Delivered</option>
+                  <option value="returned">Returned</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+              <button id="update-status-btn" type="submit" class="btn btn-primary">Update status</button>
+            </form>
+          </section>
+        </div>
+
+        <section class="admin-section card details-card">
+          <h2 class="admin-section-title">Items</h2>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Size</th>
+                  <th>Quantity</th>
+                  <th>Unit Price</th>
+                  <th>Subtotal</th>
+                </tr>
+              </thead>
+              <tbody id="order-items-body"></tbody>
+            </table>
+          </div>
+          <p id="order-total-display" class="stat-value"></p>
+        </section>
+
+        <div class="details-grid admin-section">
+          <section class="card details-card">
+            <h2 class="admin-section-title">Delivery (Yalidine)</h2>
+            <div id="delivery-info-list" class="details-list"></div>
+
+            <div class="delivery-actions admin-section">
+              <button id="send-yalidine-btn" type="button" class="btn btn-primary">Send to Yalidine</button>
+              <button id="refresh-yalidine-btn" type="button" class="btn">Refresh delivery status</button>
+            </div>
+            <p id="yalidine-status-text" class="feedback-message"></p>
+
+            <form id="manual-tracking-form" class="admin-form admin-section">
+              <div class="form-field">
+                <label for="manual-tracking-input" class="form-label">Manual tracking code (if Yalidine API is unavailable)</label>
+                <input id="manual-tracking-input" type="text" class="form-input" placeholder="e.g. yal-123456">
+              </div>
+              <button id="save-tracking-btn" type="submit" class="btn">Save tracking code</button>
+            </form>
+          </section>
+
+          <section class="card details-card">
+            <h2 class="admin-section-title">Status History</h2>
+            <ul id="status-history-list" class="history-list"></ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/admin/admin-order-details.js"></script>
+</body>
+</html>
