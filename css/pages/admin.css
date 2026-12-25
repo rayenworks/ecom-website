@@ -32,8 +32,9 @@
 
 .admin-page-title {
   margin: 0;
-  font-size: clamp(1.5rem, 3vw, 2.25rem);
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  font-weight: 400;
 }
 
 .admin-section {
@@ -42,8 +43,9 @@
 
 .admin-section-title {
   margin: 0 0 var(--space-sm);
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 400;
 }
 
 .login-wrap {
@@ -58,11 +60,16 @@
   width: 100%;
   max-width: 26rem;
   padding: var(--space-lg);
+  background-color: var(--color-panel);
+  border-radius: var(--radius-panel);
+  border-top: 6px solid var(--color-accent);
 }
 
 .login-title {
   margin: 0 0 var(--space-xs);
-  font-size: 1.75rem;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 400;
 }
 
 .login-subtitle {
@@ -85,6 +92,29 @@
 
 .stat-card {
   padding: var(--space-md);
+}
+
+.stat-card-btn {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.stat-card-btn:hover,
+.stat-card-btn:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.stat-card-btn.is-active {
+  background-color: var(--color-accent);
+  color: var(--color-accent-text);
+  border-color: var(--color-accent);
+}
+
+.stat-card-btn.is-active .stat-label {
+  color: var(--color-accent-text);
 }
 
 .stat-label {
@@ -212,7 +242,7 @@
   display: inline-block;
   padding: 0.2rem 0.55rem;
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   font-size: 0.78rem;
   text-transform: capitalize;
 }

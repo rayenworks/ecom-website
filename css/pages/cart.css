@@ -18,7 +18,7 @@
   object-fit: cover;
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
-  background-color: var(--color-bg-fallback);
+  background-color: var(--color-panel);
 }
 
 .cart-item-info {
@@ -29,8 +29,9 @@
 
 .cart-item-name {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-family: var(--font-headline);
+  font-size: 1.5rem;
+  font-weight: 700;
 }
 
 .cart-item-meta {
