@@ -1,13 +1,25 @@
 const LOW_STOCK_THRESHOLD = 5;
 
 const ORDER_STATUSES = [
-  'new',
+  'pending_confirmation',
   'confirmed',
   'shipped',
   'delivered',
+  'refused',
   'returned',
   'cancelled'
 ];
+
+const ORDER_STATUS_LABELS = {
+  new: 'Pending confirmation',
+  pending_confirmation: 'Pending confirmation',
+  confirmed: 'Confirmed / ready to pack',
+  shipped: 'Shipped',
+  delivered: 'Delivered',
+  refused: 'Refused or undelivered',
+  returned: 'Customer return',
+  cancelled: 'Cancelled'
+};
 
 const JWT_COOKIE_NAME = 'owner_token';
 const JWT_EXPIRES_IN = '7d';
@@ -20,6 +32,7 @@ const ORIGIN_WILAYA = 'Alger';
 module.exports = {
   LOW_STOCK_THRESHOLD: LOW_STOCK_THRESHOLD,
   ORDER_STATUSES: ORDER_STATUSES,
+  ORDER_STATUS_LABELS: ORDER_STATUS_LABELS,
   JWT_COOKIE_NAME: JWT_COOKIE_NAME,
   JWT_EXPIRES_IN: JWT_EXPIRES_IN,
   COOKIE_MAX_AGE_MS: COOKIE_MAX_AGE_MS,
