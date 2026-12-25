@@ -34,7 +34,7 @@ function setupProductFormLogout() {
   });
 }
 
-function addSizeRow(sizeValue, stockValue) {
+function addSizeRow(sizeValue, stockValue, isOneSizeLocked) {
   const container = document.getElementById('size-rows-container');
 
   const row = document.createElement('div');
@@ -46,6 +46,10 @@ function addSizeRow(sizeValue, stockValue) {
   sizeInput.placeholder = 'Size (e.g. M)';
   if (sizeValue) {
     sizeInput.value = sizeValue;
+  }
+  if (isOneSizeLocked) {
+    sizeInput.value = 'One size';
+    sizeInput.readOnly = true;
   }
 
   const stockInput = document.createElement('input');
@@ -65,6 +69,10 @@ function addSizeRow(sizeValue, stockValue) {
   removeBtn.className = 'btn btn-danger';
   removeBtn.textContent = 'Remove';
 
+  if (isOneSizeLocked) {
+    removeBtn.classList.add('is-hidden');
+  }
+
   removeBtn.addEventListener('click', function () {
     const allRows = container.querySelectorAll('.size-row');
     if (allRows.length <= 1) {
@@ -78,6 +86,45 @@ function addSizeRow(sizeValue, stockValue) {
   row.appendChild(stockInput);
   row.appendChild(removeBtn);
   container.appendChild(row);
+}
+
+function updateSizeModeForCategory(category) {
+  const container = document.getElementById('size-rows-container');
+  const addSizeBtn = document.getElementById('add-size-btn');
+
+  if (category === 'accessories') {
+    let currentStock = 0;
+    const firstStockInput = container.querySelector('.size-stock-input');
+    if (firstStockInput) {
+      const parsed = Number(firstStockInput.value);
+      if (Number.isInteger(parsed) && parsed >= 0) {
+        currentStock = parsed;
+      }
+    }
+
+    container.innerHTML = '';
+    addSizeRow('One size', currentStock, true);
+    addSizeBtn.classList.add('is-hidden');
+    return;
+  }
+
+  addSizeBtn.classList.remove('is-hidden');
+  const rows = container.querySelectorAll('.size-row');
+  if (rows.length === 0) {
+    addSizeRow('M', 0, false);
+    return;
+  }
+
+  for (let i = 0; i < rows.length; i++) {
+    const sizeInput = rows[i].querySelector('.size-name-input');
+    const removeBtn = rows[i].querySelector('.btn-danger');
+    if (sizeInput) {
+      sizeInput.readOnly = false;
+    }
+    if (removeBtn) {
+      removeBtn.classList.remove('is-hidden');
+    }
+  }
 }
 
 function renderExistingImages(images) {
@@ -183,9 +230,14 @@ async function initializeProductForm() {
   const params = new URLSearchParams(window.location.search);
   const idParam = params.get('id');
 
+  const categorySelect = document.getElementById('product-category');
+  categorySelect.addEventListener('change', function () {
+    updateSizeModeForCategory(categorySelect.value);
+  });
+
   const addSizeBtn = document.getElementById('add-size-btn');
   addSizeBtn.addEventListener('click', function () {
-    addSizeRow('', 0);
+    addSizeRow('', 0, false);
   });
 
   if (idParam) {
@@ -197,22 +249,32 @@ async function initializeProductForm() {
       const product = data.product;
 
       document.getElementById('product-name').value = product.name;
+      const productCategory = product.category || 'top';
+      categorySelect.value = productCategory;
+      document.getElementById('product-description').value = product.description || '';
       document.getElementById('product-price').value = String(product.price);
       renderExistingImages(product.images);
 
-      if (product.sizes && product.sizes.length > 0) {
+      if (productCategory === 'accessories') {
+        let oneSizeStock = 0;
+        if (product.sizes && product.sizes.length > 0) {
+          oneSizeStock = product.sizes[0].stock;
+        }
+        addSizeRow('One size', oneSizeStock, true);
+        addSizeBtn.classList.add('is-hidden');
+      } else if (product.sizes && product.sizes.length > 0) {
         for (let i = 0; i < product.sizes.length; i++) {
-          addSizeRow(product.sizes[i].size, product.sizes[i].stock);
+          addSizeRow(product.sizes[i].size, product.sizes[i].stock, false);
         }
       } else {
-        addSizeRow('', 0);
+        addSizeRow('', 0, false);
       }
     } catch (error) {
       showProductFormFeedback(error.message, true);
       return;
     }
   } else {
-    addSizeRow('M', 0);
+    addSizeRow('M', 0, false);
   }
 
   const form = document.getElementById('product-form');
@@ -223,12 +285,19 @@ async function initializeProductForm() {
     showProductFormFeedback('', false);
 
     const name = document.getElementById('product-name').value.trim();
+    const category = document.getElementById('product-category').value;
+    const description = document.getElementById('product-description').value.trim();
     const price = Number(document.getElementById('product-price').value);
     const filesInput = document.getElementById('product-images');
     const selectedFiles = filesInput.files;
 
     if (!name) {
       showProductFormFeedback('Product name is required.', true);
+      return;
+    }
+
+    if (!category) {
+      showProductFormFeedback('Category is required.', true);
       return;
     }
 
@@ -257,6 +326,8 @@ async function initializeProductForm() {
 
     const formData = new FormData();
     formData.append('name', name);
+    formData.append('category', category);
+    formData.append('description', description);
     formData.append('price', String(price));
     formData.append('sizes', JSON.stringify(sizeResult.sizes));
 

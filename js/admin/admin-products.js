@@ -51,7 +51,7 @@ function renderProductsTable(products) {
   if (!products || products.length === 0) {
     const emptyRow = document.createElement('tr');
     const emptyCell = document.createElement('td');
-    emptyCell.colSpan = 5;
+    emptyCell.colSpan = 6;
     emptyCell.textContent = 'No products yet. Click "Add product" to create one.';
     emptyRow.appendChild(emptyCell);
     tbody.appendChild(emptyRow);
@@ -73,6 +73,9 @@ function renderProductsTable(products) {
 
     const nameTd = document.createElement('td');
     nameTd.textContent = product.name;
+
+    const categoryTd = document.createElement('td');
+    categoryTd.textContent = product.category || 'top';
 
     const priceTd = document.createElement('td');
     priceTd.textContent = product.price + ' DZD';
@@ -121,6 +124,7 @@ function renderProductsTable(products) {
 
     tr.appendChild(imgTd);
     tr.appendChild(nameTd);
+    tr.appendChild(categoryTd);
     tr.appendChild(priceTd);
     tr.appendChild(sizesTd);
     tr.appendChild(actionsTd);

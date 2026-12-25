@@ -1,3 +1,21 @@
+const ORDER_STATUS_LABELS = {
+  new: 'Pending confirmation',
+  pending_confirmation: 'Pending confirmation',
+  confirmed: 'Confirmed / ready to pack',
+  shipped: 'Shipped',
+  delivered: 'Delivered',
+  refused: 'Refused or undelivered',
+  returned: 'Customer return',
+  cancelled: 'Cancelled'
+};
+
+function getOrderStatusLabel(statusKey) {
+  if (ORDER_STATUS_LABELS[statusKey]) {
+    return ORDER_STATUS_LABELS[statusKey];
+  }
+  return statusKey;
+}
+
 function showOrdersFeedback(message, isError) {
   const feedbackEl = document.getElementById('orders-feedback');
   if (!feedbackEl) {
@@ -76,7 +94,7 @@ function renderOrdersTable(orders) {
     const statusTd = document.createElement('td');
     const badge = document.createElement('span');
     badge.className = 'status-badge';
-    badge.textContent = order.status;
+    badge.textContent = getOrderStatusLabel(order.status);
     statusTd.appendChild(badge);
 
     const trackingTd = document.createElement('td');

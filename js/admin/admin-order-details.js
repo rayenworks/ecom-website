@@ -1,4 +1,22 @@
+const ORDER_STATUS_LABELS = {
+  new: 'Pending confirmation',
+  pending_confirmation: 'Pending confirmation',
+  confirmed: 'Confirmed / ready to pack',
+  shipped: 'Shipped',
+  delivered: 'Delivered',
+  refused: 'Refused or undelivered',
+  returned: 'Customer return',
+  cancelled: 'Cancelled'
+};
+
 let currentOrderId = '';
+
+function getOrderStatusLabel(statusKey) {
+  if (ORDER_STATUS_LABELS[statusKey]) {
+    return ORDER_STATUS_LABELS[statusKey];
+  }
+  return statusKey;
+}
 
 function showOrderDetailsFeedback(message, isError) {
   const feedbackEl = document.getElementById('order-details-feedback');
@@ -14,24 +32,6 @@ function showOrderDetailsFeedback(message, isError) {
       feedbackEl.classList.add('feedback-error');
     } else {
       feedbackEl.classList.add('feedback-success');
-    }
-  }
-}
-
-function showYalidineStatusText(message, isError) {
-  const statusEl = document.getElementById('yalidine-status-text');
-  if (!statusEl) {
-    return;
-  }
-
-  statusEl.textContent = message;
-  statusEl.classList.remove('feedback-error', 'feedback-success');
-
-  if (message) {
-    if (isError) {
-      statusEl.classList.add('feedback-error');
-    } else {
-      statusEl.classList.add('feedback-success');
     }
   }
 }
@@ -76,11 +76,29 @@ function buildDetailRow(labelText, valueText) {
   return row;
 }
 
+function toggleStatusExtraFields() {
+  const selectedStatus = document.getElementById('order-status-select').value;
+  const trackingField = document.getElementById('status-tracking-field');
+  const reasonField = document.getElementById('status-reason-field');
+
+  if (selectedStatus === 'shipped') {
+    trackingField.classList.remove('is-hidden');
+  } else {
+    trackingField.classList.add('is-hidden');
+  }
+
+  if (selectedStatus === 'cancelled' || selectedStatus === 'returned') {
+    reasonField.classList.remove('is-hidden');
+  } else {
+    reasonField.classList.add('is-hidden');
+  }
+}
+
 function renderOrderDetails(order) {
   document.getElementById('order-details-content').classList.remove('is-hidden');
 
   const customerList = document.getElementById('customer-info-list');
-  customerList.innerHTML = '';
+  customerList.textContent = '';
   customerList.appendChild(buildDetailRow('Order ID', order._id));
   customerList.appendChild(buildDetailRow('Customer', order.customerName));
   customerList.appendChild(buildDetailRow('Phone', order.phone));
@@ -88,11 +106,37 @@ function renderOrderDetails(order) {
   customerList.appendChild(buildDetailRow('Commune', order.commune));
   customerList.appendChild(buildDetailRow('Address', order.address));
   customerList.appendChild(buildDetailRow('Date', formatDateTime(order.createdAt)));
+  if (order.statusReason) {
+    customerList.appendChild(buildDetailRow('Status reason', order.statusReason));
+  }
 
-  document.getElementById('order-status-select').value = order.status;
+  let selectStatus = order.status;
+  if (selectStatus === 'new') {
+    selectStatus = 'pending_confirmation';
+  }
+  document.getElementById('order-status-select').value = selectStatus;
+  document.getElementById('status-tracking-input').value = order.trackingCode || '';
+  document.getElementById('status-reason-input').value = order.statusReason || '';
+  toggleStatusExtraFields();
+
+  const confirmReturnWrap = document.getElementById('confirm-return-wrap');
+  const returnStockStatus = document.getElementById('return-stock-status');
+  returnStockStatus.textContent = '';
+  returnStockStatus.classList.remove('feedback-error', 'feedback-success');
+
+  if (order.status === 'returned' && !order.stockRestored) {
+    confirmReturnWrap.classList.remove('is-hidden');
+  } else {
+    confirmReturnWrap.classList.add('is-hidden');
+  }
+
+  if (order.stockRestored) {
+    returnStockStatus.textContent = 'Stock has been restored for this order.';
+    returnStockStatus.classList.add('feedback-success');
+  }
 
   const itemsBody = document.getElementById('order-items-body');
-  itemsBody.innerHTML = '';
+  itemsBody.textContent = '';
 
   for (let i = 0; i < order.items.length; i++) {
     const item = order.items[i];
@@ -124,25 +168,14 @@ function renderOrderDetails(order) {
   document.getElementById('order-total-display').textContent = 'Total: ' + order.total + ' DZD';
 
   const deliveryList = document.getElementById('delivery-info-list');
-  deliveryList.innerHTML = '';
-  deliveryList.appendChild(buildDetailRow('Company', order.deliveryCompany || 'Yalidine'));
-  deliveryList.appendChild(buildDetailRow('Tracking code', order.trackingCode || 'Not sent yet'));
+  deliveryList.textContent = '';
+  deliveryList.appendChild(buildDetailRow('Status', getOrderStatusLabel(order.status)));
+  deliveryList.appendChild(buildDetailRow('Tracking number', order.trackingCode || 'None'));
 
   document.getElementById('manual-tracking-input').value = order.trackingCode || '';
 
-  const sendBtn = document.getElementById('send-yalidine-btn');
-  const refreshBtn = document.getElementById('refresh-yalidine-btn');
-
-  if (order.trackingCode) {
-    sendBtn.disabled = true;
-    refreshBtn.disabled = false;
-  } else {
-    sendBtn.disabled = false;
-    refreshBtn.disabled = true;
-  }
-
   const historyList = document.getElementById('status-history-list');
-  historyList.innerHTML = '';
+  historyList.textContent = '';
 
   const history = order.statusHistory || [];
   for (let i = 0; i < history.length; i++) {
@@ -150,15 +183,24 @@ function renderOrderDetails(order) {
     const li = document.createElement('li');
     li.className = 'history-item';
 
+    const leftSpan = document.createElement('span');
     const statusSpan = document.createElement('span');
     statusSpan.className = 'status-badge';
-    statusSpan.textContent = entry.status;
+    statusSpan.textContent = getOrderStatusLabel(entry.status);
+    leftSpan.appendChild(statusSpan);
+
+    if (entry.reason) {
+      const reasonText = document.createElement('span');
+      reasonText.className = 'details-key';
+      reasonText.textContent = ' - ' + entry.reason;
+      leftSpan.appendChild(reasonText);
+    }
 
     const dateSpan = document.createElement('span');
     dateSpan.className = 'details-key';
     dateSpan.textContent = formatDateTime(entry.date);
 
-    li.appendChild(statusSpan);
+    li.appendChild(leftSpan);
     li.appendChild(dateSpan);
     historyList.appendChild(li);
   }
@@ -202,17 +244,33 @@ async function initializeOrderDetailsPage() {
   currentOrderId = orderId;
   loadOrderDetails();
 
+  const statusSelect = document.getElementById('order-status-select');
+  statusSelect.addEventListener('change', function () {
+    toggleStatusExtraFields();
+  });
+
   const statusForm = document.getElementById('status-update-form');
   statusForm.addEventListener('submit', async function (event) {
     event.preventDefault();
     showOrderDetailsFeedback('', false);
 
-    const newStatus = document.getElementById('order-status-select').value;
+    const newStatus = statusSelect.value;
+    const reason = document.getElementById('status-reason-input').value.trim();
+    const trackingCode = document.getElementById('status-tracking-input').value.trim();
+
+    if ((newStatus === 'cancelled' || newStatus === 'returned') && !reason) {
+      showOrderDetailsFeedback('Please enter a reason for cancelled or returned orders.', true);
+      return;
+    }
 
     try {
       const data = await apiRequest('/api/orders/' + encodeURIComponent(currentOrderId) + '/status', {
         method: 'PATCH',
-        body: JSON.stringify({ status: newStatus })
+        body: JSON.stringify({
+          status: newStatus,
+          reason: reason,
+          trackingCode: trackingCode
+        })
       });
       renderOrderDetails(data.order);
       showOrderDetailsFeedback('Order status updated.', false);
@@ -225,59 +283,35 @@ async function initializeOrderDetailsPage() {
     }
   });
 
-  const sendBtn = document.getElementById('send-yalidine-btn');
-  sendBtn.addEventListener('click', async function () {
-    showYalidineStatusText('', false);
-    sendBtn.disabled = true;
-    sendBtn.textContent = 'Sending...';
+  const confirmReturnBtn = document.getElementById('confirm-return-btn');
+  confirmReturnBtn.addEventListener('click', async function () {
+    showOrderDetailsFeedback('', false);
+    confirmReturnBtn.disabled = true;
 
     try {
-      const data = await apiRequest('/api/orders/' + encodeURIComponent(currentOrderId) + '/yalidine', {
+      const data = await apiRequest('/api/orders/' + encodeURIComponent(currentOrderId) + '/confirm-return', {
         method: 'POST'
       });
       renderOrderDetails(data.order);
-      showYalidineStatusText('Parcel sent to Yalidine. Tracking code saved.', false);
+      showOrderDetailsFeedback('Returned item confirmed and stock restored.', false);
     } catch (error) {
       if (error.status === 401) {
         window.location.href = '/pages/admin/login.html';
         return;
       }
-      showYalidineStatusText(error.message, true);
-      sendBtn.disabled = false;
-    } finally {
-      sendBtn.textContent = 'Send to Yalidine';
-    }
-  });
-
-  const refreshBtn = document.getElementById('refresh-yalidine-btn');
-  refreshBtn.addEventListener('click', async function () {
-    showYalidineStatusText('', false);
-    refreshBtn.disabled = true;
-    refreshBtn.textContent = 'Refreshing...';
-
-    try {
-      const data = await apiRequest('/api/orders/' + encodeURIComponent(currentOrderId) + '/yalidine/status');
-      showYalidineStatusText('Yalidine delivery status: ' + data.yalidineStatus, false);
-    } catch (error) {
-      if (error.status === 401) {
-        window.location.href = '/pages/admin/login.html';
-        return;
-      }
-      showYalidineStatusText(error.message, true);
-    } finally {
-      refreshBtn.disabled = false;
-      refreshBtn.textContent = 'Refresh delivery status';
+      showOrderDetailsFeedback(error.message, true);
+      confirmReturnBtn.disabled = false;
     }
   });
 
   const manualTrackingForm = document.getElementById('manual-tracking-form');
   manualTrackingForm.addEventListener('submit', async function (event) {
     event.preventDefault();
-    showYalidineStatusText('', false);
+    showOrderDetailsFeedback('', false);
 
     const trackingCode = document.getElementById('manual-tracking-input').value.trim();
     if (!trackingCode) {
-      showYalidineStatusText('Please enter a tracking code.', true);
+      showOrderDetailsFeedback('Please enter a tracking number.', true);
       return;
     }
 
@@ -287,13 +321,13 @@ async function initializeOrderDetailsPage() {
         body: JSON.stringify({ trackingCode: trackingCode })
       });
       renderOrderDetails(data.order);
-      showYalidineStatusText('Tracking code saved.', false);
+      showOrderDetailsFeedback('Tracking number saved.', false);
     } catch (error) {
       if (error.status === 401) {
         window.location.href = '/pages/admin/login.html';
         return;
       }
-      showYalidineStatusText(error.message, true);
+      showOrderDetailsFeedback(error.message, true);
     }
   });
 }
