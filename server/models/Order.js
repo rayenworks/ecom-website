@@ -34,12 +34,19 @@ const orderItemSchema = new mongoose.Schema(
   }
 );
 
+const ALLOWED_ORDER_STATUSES = settings.ORDER_STATUSES.concat(['new']);
+
 const statusHistorySchema = new mongoose.Schema(
   {
     status: {
       type: String,
-      enum: settings.ORDER_STATUSES,
+      enum: ALLOWED_ORDER_STATUSES,
       required: true
+    },
+    reason: {
+      type: String,
+      default: '',
+      trim: true
     },
     date: {
       type: Date,
@@ -86,14 +93,19 @@ const orderSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: settings.ORDER_STATUSES,
-    default: 'new',
+    enum: ALLOWED_ORDER_STATUSES,
+    default: 'pending_confirmation',
     required: true
+  },
+  statusReason: {
+    type: String,
+    default: '',
+    trim: true
   },
   statusHistory: [statusHistorySchema],
   deliveryCompany: {
     type: String,
-    default: 'Yalidine',
+    default: '',
     trim: true
   },
   trackingCode: {
