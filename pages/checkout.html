@@ -5,111 +5,125 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Checkout | Arcana Shop</title>
   <link rel="icon" type="image/jpeg" href="/images/clothes/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/layout.css">
   <link rel="stylesheet" href="/css/components.css">
   <link rel="stylesheet" href="/css/pages/checkout.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="container">
-      <nav class="navbar" aria-label="Main navigation">
-        <a href="/" class="brand-wrap">
-          <img src="/images/clothes/logo.jpg" alt="Arcana Shop logo" class="brand-logo">
-          <span class="brand-link marker-link">Arcana Shop</span>
-        </a>
+  <!-- Centred panel sitting on top of the full-page background -->
+  <div class="page-shell">
+    <div class="page-panel">
+      <header class="site-header">
+        <div class="container">
+          <nav class="navbar" aria-label="Main navigation">
+            <a href="/" class="brand-wrap">
+              <img src="/images/clothes/logo.jpg" alt="Arcana Shop logo" class="brand-logo">
+              <span class="brand-link marker-link">Arcana Shop</span>
+            </a>
 
-        <ul class="nav-links">
-          <li><a href="/#hero" class="nav-link marker-link">Home</a></li>
-          <li><a href="/#shop" class="nav-link marker-link">Shop</a></li>
-          <li><a href="/#who-are-we" class="nav-link marker-link">Who are we</a></li>
-          <li><a href="/#contact" class="nav-link marker-link">Contact us</a></li>
-        </ul>
+            <ul class="nav-links">
+              <li><a href="/#hero" class="nav-link marker-link">Home</a></li>
+              <li><a href="/#shop" class="nav-link marker-link">Shop</a></li>
+              <li><a href="/#who-are-we" class="nav-link marker-link">Who are we</a></li>
+              <li><a href="/#contact" class="nav-link marker-link">Contact us</a></li>
+            </ul>
 
-        <a href="/pages/cart.html" class="cart-link" aria-label="View shopping cart">
-          <img src="/images/icons/cart.svg" alt="Cart" class="cart-icon">
-          <span id="cart-count" class="cart-count">0</span>
-        </a>
-      </nav>
-    </div>
-  </header>
+            <a href="/pages/cart.html" class="cart-link" aria-label="View shopping cart">
+              <img src="/images/icons/cart.svg" alt="Cart" class="cart-icon">
+              <span id="cart-count" class="cart-count">0</span>
+            </a>
+          </nav>
+        </div>
+      </header>
 
-  <main class="section">
-    <div class="container">
-      <h1 class="section-title">Checkout</h1>
+      <main class="section">
+        <div class="container">
+          <h1 class="page-title">Checkout</h1>
 
-      <div id="checkout-empty" class="card checkout-success is-hidden">
-        <p class="checkout-success-text">Your cart is empty. Add items before checking out.</p>
-        <a href="/#shop" class="btn btn-pill">Go to shop</a>
-      </div>
-
-      <div id="checkout-content" class="checkout-grid is-hidden">
-        <section class="card checkout-card">
-          <h2 class="checkout-card-title">Delivery Information</h2>
-
-          <form id="checkout-form" class="checkout-form" novalidate>
-            <div class="form-field">
-              <label for="customerName" class="form-label">Full name</label>
-              <input id="customerName" name="customerName" type="text" class="form-input" required>
-            </div>
-
-            <div class="form-field">
-              <label for="phone" class="form-label">Phone number</label>
-              <input id="phone" name="phone" type="tel" class="form-input" required>
-            </div>
-
-            <div class="checkout-row">
-              <div class="form-field">
-                <label for="wilaya" class="form-label">Wilaya</label>
-                <input id="wilaya" name="wilaya" type="text" class="form-input" required>
-              </div>
-
-              <div class="form-field">
-                <label for="commune" class="form-label">Commune</label>
-                <input id="commune" name="commune" type="text" class="form-input" required>
-              </div>
-            </div>
-
-            <div class="form-field">
-              <label for="address" class="form-label">Address</label>
-              <input id="address" name="address" type="text" class="form-input" required>
-            </div>
-
-            <p class="cod-notice">Pay with cash when your order arrives.</p>
-
-            <button id="place-order-btn" type="submit" class="btn btn-primary">Place order</button>
-            <p id="checkout-feedback" class="feedback-message"></p>
-          </form>
-        </section>
-
-        <aside class="card checkout-card">
-          <h2 class="checkout-card-title">Order Summary</h2>
-          <div id="order-summary-list" class="summary-list"></div>
-          <div class="summary-total">
-            <span>Total</span>
-            <span id="order-summary-total">0 DZD</span>
+          <div id="checkout-empty" class="card checkout-success is-hidden">
+            <p class="checkout-success-text">Your cart is empty. Add items before checking out.</p>
+            <a href="/#shop" class="btn btn-pill">Go to shop</a>
           </div>
-        </aside>
-      </div>
 
-      <div id="checkout-success" class="card checkout-success is-hidden">
-        <h2 class="checkout-success-title">Order received</h2>
-        <p id="order-confirmation-details" class="checkout-success-text"></p>
-        <p class="checkout-success-text">Pay with cash when your order arrives.</p>
-        <a href="/#shop" class="btn btn-pill">Back to shop</a>
-      </div>
-    </div>
-  </main>
+          <div id="checkout-content" class="checkout-grid is-hidden">
+            <section class="card checkout-card">
+              <h2 class="checkout-card-title">Delivery Information</h2>
 
-  <footer class="site-footer">
-    <div class="container">
-      <p>Cash on delivery across Algeria.</p>
+              <form id="checkout-form" class="checkout-form" novalidate>
+                <div class="form-field">
+                  <label for="customerName" class="form-label">Full name</label>
+                  <input id="customerName" name="customerName" type="text" class="form-input" required>
+                </div>
+
+                <div class="form-field">
+                  <label for="phone" class="form-label">Phone number</label>
+                  <input id="phone" name="phone" type="tel" class="form-input" required>
+                </div>
+
+                <div class="checkout-row">
+                  <div class="form-field">
+                    <label for="wilaya" class="form-label">Wilaya</label>
+                    <select id="wilaya" name="wilaya" class="form-select" required>
+                      <option value="">Select wilaya</option>
+                    </select>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="commune" class="form-label">Commune</label>
+                    <input id="commune" name="commune" type="text" class="form-input" required>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="address" class="form-label">Address</label>
+                  <input id="address" name="address" type="text" class="form-input" required>
+                </div>
+
+                <p class="cod-notice">Pay with cash when your order arrives.</p>
+
+                <button id="place-order-btn" type="submit" class="btn btn-primary">Place order</button>
+                <p id="checkout-feedback" class="feedback-message"></p>
+              </form>
+            </section>
+
+            <aside class="card checkout-card">
+              <h2 class="checkout-card-title">Order Summary</h2>
+              <div id="order-summary-list" class="summary-list"></div>
+              <div class="summary-total">
+                <span>Total</span>
+                <span id="order-summary-total">0 DZD</span>
+              </div>
+            </aside>
+          </div>
+
+          <div id="checkout-success" class="card checkout-success is-hidden">
+            <h2 class="checkout-success-title">Order received</h2>
+            <p id="order-confirmation-details" class="checkout-success-text"></p>
+            <p class="checkout-success-text">Pay with cash when your order arrives.</p>
+            <a href="/#shop" class="btn btn-pill">Back to shop</a>
+          </div>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <div class="container">
+          <div class="footer-content">
+            <p>Cash on delivery across Algeria.</p>
+            <img src="/images/cash.png" alt="Cash on delivery" class="footer-cash-image">
+          </div>
+        </div>
+      </footer>
     </div>
-  </footer>
+  </div>
 
   <script src="/js/api.js"></script>
   <script src="/js/cart.js"></script>
   <script src="/js/main.js"></script>
+  <script src="/js/wilayas.js"></script>
   <script src="/js/checkout.js"></script>
 </body>
 </html>

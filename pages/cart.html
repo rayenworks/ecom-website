@@ -5,48 +5,59 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cart | Arcana Shop</title>
   <link rel="icon" type="image/jpeg" href="/images/clothes/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/layout.css">
   <link rel="stylesheet" href="/css/components.css">
   <link rel="stylesheet" href="/css/pages/cart.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="container">
-      <nav class="navbar" aria-label="Main navigation">
-        <a href="/" class="brand-wrap">
-          <img src="/images/clothes/logo.jpg" alt="Arcana Shop logo" class="brand-logo">
-          <span class="brand-link marker-link">Arcana Shop</span>
-        </a>
+  <!-- Centred panel sitting on top of the full-page background -->
+  <div class="page-shell">
+    <div class="page-panel">
+      <header class="site-header">
+        <div class="container">
+          <nav class="navbar" aria-label="Main navigation">
+            <a href="/" class="brand-wrap">
+              <img src="/images/clothes/logo.jpg" alt="Arcana Shop logo" class="brand-logo">
+              <span class="brand-link marker-link">Arcana Shop</span>
+            </a>
 
-        <ul class="nav-links">
-          <li><a href="/#hero" class="nav-link marker-link">Home</a></li>
-          <li><a href="/#shop" class="nav-link marker-link">Shop</a></li>
-          <li><a href="/#who-are-we" class="nav-link marker-link">Who are we</a></li>
-          <li><a href="/#contact" class="nav-link marker-link">Contact us</a></li>
-        </ul>
+            <ul class="nav-links">
+              <li><a href="/#hero" class="nav-link marker-link">Home</a></li>
+              <li><a href="/#shop" class="nav-link marker-link">Shop</a></li>
+              <li><a href="/#who-are-we" class="nav-link marker-link">Who are we</a></li>
+              <li><a href="/#contact" class="nav-link marker-link">Contact us</a></li>
+            </ul>
 
-        <a href="/pages/cart.html" class="cart-link" aria-label="View shopping cart">
-          <img src="/images/icons/cart.svg" alt="Cart" class="cart-icon">
-          <span id="cart-count" class="cart-count">0</span>
-        </a>
-      </nav>
+            <a href="/pages/cart.html" class="cart-link" aria-label="View shopping cart">
+              <img src="/images/icons/cart.svg" alt="Cart" class="cart-icon">
+              <span id="cart-count" class="cart-count">0</span>
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="section">
+        <div class="container">
+          <h1 class="page-title">Your Cart</h1>
+          <p id="cart-feedback" class="feedback-message"></p>
+          <div id="cart-container"></div>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <div class="container">
+          <div class="footer-content">
+            <p>Cash on delivery across Algeria.</p>
+            <img src="/images/cash.png" alt="Cash on delivery" class="footer-cash-image">
+          </div>
+        </div>
+      </footer>
     </div>
-  </header>
-
-  <main class="section">
-    <div class="container">
-      <h1 class="section-title">Your Cart</h1>
-      <p id="cart-feedback" class="feedback-message"></p>
-      <div id="cart-container"></div>
-    </div>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container">
-      <p>Cash on delivery across Algeria.</p>
-    </div>
-  </footer>
+  </div>
 
   <script src="/js/api.js"></script>
   <script src="/js/cart.js"></script>
