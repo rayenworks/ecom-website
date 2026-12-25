@@ -1,37 +1,40 @@
-function findSizeEntry(sizes, sizeName) {
-  for (let i = 0; i < sizes.length; i++) {
-    if (sizes[i].size === sizeName) {
-      return sizes[i];
-    }
-  }
-  return null;
-}
+let activeCategory = 'all';
+let allShopProducts = [];
 
-function getFirstAvailableSize(sizes) {
+function isProductAllSoldOut(product) {
+  const sizes = product.sizes || [];
   for (let i = 0; i < sizes.length; i++) {
     if (sizes[i].stock > 0) {
-      return sizes[i];
+      return false;
     }
   }
-  return null;
+  return true;
 }
 
-function showCardFeedback(element, message, isError) {
-  element.textContent = message;
-  element.classList.remove('feedback-error', 'feedback-success');
+function filterProductsByCategory(products, category) {
+  if (!category || category === 'all') {
+    return products;
+  }
 
-  if (message) {
-    if (isError) {
-      element.classList.add('feedback-error');
-    } else {
-      element.classList.add('feedback-success');
+  const filtered = [];
+  for (let i = 0; i < products.length; i++) {
+    let productCategory = '';
+    if (products[i].category && typeof products[i].category === 'string') {
+      productCategory = products[i].category.trim().toLowerCase();
+    }
+
+    if (productCategory === category) {
+      filtered.push(products[i]);
     }
   }
+
+  return filtered;
 }
 
 function buildProductCard(product) {
-  const card = document.createElement('article');
+  const card = document.createElement('a');
   card.className = 'card product-card';
+  card.href = '/pages/product.html?id=' + encodeURIComponent(product._id);
 
   const imageWrap = document.createElement('div');
   imageWrap.className = 'product-image-wrap';
@@ -56,10 +59,7 @@ function buildProductCard(product) {
   title.textContent = product.name;
   header.appendChild(title);
 
-  const firstAvailable = getFirstAvailableSize(product.sizes || []);
-  const allSoldOut = firstAvailable === null;
-
-  if (allSoldOut) {
+  if (isProductAllSoldOut(product)) {
     const soldOutBadge = document.createElement('span');
     soldOutBadge.className = 'badge-sold-out';
     soldOutBadge.textContent = 'Sold out';
@@ -73,137 +73,62 @@ function buildProductCard(product) {
   price.textContent = product.price + ' DZD';
   body.appendChild(price);
 
-  const controls = document.createElement('div');
-  controls.className = 'product-controls';
-
-  const sizeField = document.createElement('div');
-  sizeField.className = 'form-field';
-
-  const sizeLabel = document.createElement('label');
-  sizeLabel.className = 'form-label';
-  sizeLabel.textContent = 'Size';
-
-  const sizeSelectId = 'size-' + product._id;
-  sizeLabel.setAttribute('for', sizeSelectId);
-
-  const sizeSelect = document.createElement('select');
-  sizeSelect.id = sizeSelectId;
-  sizeSelect.className = 'form-select';
-
-  const productSizes = product.sizes || [];
-  for (let i = 0; i < productSizes.length; i++) {
-    const sizeOption = document.createElement('option');
-    sizeOption.value = productSizes[i].size;
-
-    if (productSizes[i].stock <= 0) {
-      sizeOption.textContent = productSizes[i].size + ' (Sold out)';
-      sizeOption.disabled = true;
-    } else {
-      sizeOption.textContent = productSizes[i].size;
-    }
-
-    sizeSelect.appendChild(sizeOption);
-  }
-
-  if (firstAvailable) {
-    sizeSelect.value = firstAvailable.size;
-  } else {
-    sizeSelect.disabled = true;
-  }
-
-  sizeField.appendChild(sizeLabel);
-  sizeField.appendChild(sizeSelect);
-  controls.appendChild(sizeField);
-
-  const quantityField = document.createElement('div');
-  quantityField.className = 'form-field';
-
-  const quantityLabel = document.createElement('label');
-  quantityLabel.className = 'form-label';
-  quantityLabel.textContent = 'Qty';
-
-  const quantityInputId = 'qty-' + product._id;
-  quantityLabel.setAttribute('for', quantityInputId);
-
-  const quantityInput = document.createElement('input');
-  quantityInput.id = quantityInputId;
-  quantityInput.type = 'number';
-  quantityInput.className = 'form-input';
-  quantityInput.min = '1';
-  quantityInput.value = '1';
-
-  if (firstAvailable) {
-    quantityInput.max = String(firstAvailable.stock);
-  } else {
-    quantityInput.disabled = true;
-  }
-
-  quantityField.appendChild(quantityLabel);
-  quantityField.appendChild(quantityInput);
-  controls.appendChild(quantityField);
-
-  body.appendChild(controls);
-
-  const addButton = document.createElement('button');
-  addButton.type = 'button';
-  addButton.className = 'btn btn-primary';
-  addButton.textContent = 'Add to cart';
-
-  if (allSoldOut) {
-    addButton.disabled = true;
-  }
-
-  body.appendChild(addButton);
-
-  const feedback = document.createElement('p');
-  feedback.className = 'feedback-message';
-  body.appendChild(feedback);
-
-  sizeSelect.addEventListener('change', function () {
-    const chosen = findSizeEntry(productSizes, sizeSelect.value);
-    if (chosen && chosen.stock > 0) {
-      quantityInput.max = String(chosen.stock);
-    }
-    showCardFeedback(feedback, '', false);
-  });
-
-  addButton.addEventListener('click', function () {
-    if (allSoldOut) {
-      return;
-    }
-
-    const chosenSize = findSizeEntry(productSizes, sizeSelect.value);
-    if (!chosenSize || chosenSize.stock <= 0) {
-      showCardFeedback(feedback, 'This size is sold out.', true);
-      return;
-    }
-
-    const requestedQty = Number(quantityInput.value);
-    if (!Number.isInteger(requestedQty) || requestedQty < 1) {
-      showCardFeedback(feedback, 'Please enter a valid quantity.', true);
-      return;
-    }
-
-    if (requestedQty > chosenSize.stock) {
-      showCardFeedback(
-        feedback,
-        'Only ' + chosenSize.stock + ' left in stock for size ' + chosenSize.size + '.',
-        true
-      );
-      return;
-    }
-
-    const result = addItemToCart(product, chosenSize.size, requestedQty, chosenSize.stock);
-    if (!result.ok) {
-      showCardFeedback(feedback, result.message, true);
-      return;
-    }
-
-    showCardFeedback(feedback, result.message, false);
-  });
-
   card.appendChild(body);
   return card;
+}
+
+function renderShopCarousel(products) {
+  const container = document.getElementById('shop-container');
+  if (!container) {
+    return;
+  }
+
+  container.textContent = '';
+
+  if (!products || products.length === 0) {
+    const emptyMessage = document.createElement('p');
+    emptyMessage.className = 'empty-state';
+    emptyMessage.textContent = 'Coming soon';
+    container.appendChild(emptyMessage);
+    return;
+  }
+
+  const viewport = document.createElement('div');
+  viewport.className = 'carousel-viewport';
+
+  const track = document.createElement('div');
+  track.className = 'carousel-track';
+
+  for (let i = 0; i < products.length; i++) {
+    const card = buildProductCard(products[i]);
+    track.appendChild(card);
+  }
+
+  viewport.appendChild(track);
+  container.appendChild(viewport);
+
+  if (track.scrollWidth > viewport.clientWidth) {
+    for (let i = 0; i < products.length; i++) {
+      const duplicateCard = buildProductCard(products[i]);
+      track.appendChild(duplicateCard);
+    }
+
+    const durationSeconds = products.length * 4;
+    track.style.animationDuration = durationSeconds + 's';
+    track.classList.add('is-scrolling');
+  }
+
+  track.addEventListener('touchstart', function () {
+    track.classList.add('is-paused');
+  }, { passive: true });
+
+  track.addEventListener('touchend', function () {
+    track.classList.remove('is-paused');
+  });
+
+  track.addEventListener('touchcancel', function () {
+    track.classList.remove('is-paused');
+  });
 }
 
 async function loadShopProducts() {
@@ -214,29 +139,11 @@ async function loadShopProducts() {
 
   try {
     const data = await apiRequest('/api/products');
-    const products = data.products || [];
-
-    container.innerHTML = '';
-
-    if (products.length === 0) {
-      const emptyMessage = document.createElement('p');
-      emptyMessage.className = 'empty-state';
-      emptyMessage.textContent = 'No products available yet.';
-      container.appendChild(emptyMessage);
-      return;
-    }
-
-    const grid = document.createElement('div');
-    grid.className = 'shop-grid';
-
-    for (let i = 0; i < products.length; i++) {
-      const card = buildProductCard(products[i]);
-      grid.appendChild(card);
-    }
-
-    container.appendChild(grid);
+    allShopProducts = data.products || [];
+    const filtered = filterProductsByCategory(allShopProducts, activeCategory);
+    renderShopCarousel(filtered);
   } catch (error) {
-    container.innerHTML = '';
+    container.textContent = '';
     const errorMessage = document.createElement('p');
     errorMessage.className = 'feedback-message feedback-error';
     errorMessage.textContent = 'Could not load products right now.';
@@ -244,6 +151,34 @@ async function loadShopProducts() {
   }
 }
 
+function setupShopFilters() {
+  const filterGroup = document.getElementById('shop-filters');
+  if (!filterGroup) {
+    return;
+  }
+
+  const buttons = filterGroup.querySelectorAll('.filter-btn');
+  for (let i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener('click', function () {
+      const chosenCategory = this.getAttribute('data-category');
+      if (!chosenCategory || chosenCategory === activeCategory) {
+        return;
+      }
+
+      activeCategory = chosenCategory;
+
+      for (let j = 0; j < buttons.length; j++) {
+        buttons[j].classList.remove('is-active');
+      }
+      this.classList.add('is-active');
+
+      const filtered = filterProductsByCategory(allShopProducts, activeCategory);
+      renderShopCarousel(filtered);
+    });
+  }
+}
+
 document.addEventListener('DOMContentLoaded', function () {
+  setupShopFilters();
   loadShopProducts();
 });

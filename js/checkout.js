@@ -77,7 +77,23 @@ function renderOrderSummary(cartItems) {
   summaryTotal.textContent = total + ' DZD';
 }
 
+function populateWilayaOptions() {
+  const wilayaSelect = document.getElementById('wilaya');
+  if (!wilayaSelect || typeof ALGERIA_WILAYAS === 'undefined') {
+    return;
+  }
+
+  for (let i = 0; i < ALGERIA_WILAYAS.length; i++) {
+    const option = document.createElement('option');
+    option.value = ALGERIA_WILAYAS[i];
+    option.textContent = ALGERIA_WILAYAS[i];
+    wilayaSelect.appendChild(option);
+  }
+}
+
 function initializeCheckoutPage() {
+  populateWilayaOptions();
+
   const emptyBox = document.getElementById('checkout-empty');
   const contentBox = document.getElementById('checkout-content');
   const successBox = document.getElementById('checkout-success');
@@ -105,6 +121,11 @@ function initializeCheckoutPage() {
 
     if (!customerName || !phone || !wilaya || !commune || !address) {
       showCheckoutFeedback('Please fill in all fields.', true);
+      return;
+    }
+
+    if (typeof ALGERIA_WILAYAS !== 'undefined' && ALGERIA_WILAYAS.indexOf(wilaya) === -1) {
+      showCheckoutFeedback('Please select a valid wilaya.', true);
       return;
     }
 
