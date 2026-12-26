@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const Product = require('../models/Product');
-const cloudinaryConfig = require('../config/cloudinary');
+const imageStore = require('../services/imageStore');
 
 const VALID_CATEGORIES = ['top', 'bottom', 'accessories'];
 
@@ -191,7 +191,7 @@ async function createProduct(req, res, next) {
 
     const imageUrls = [];
     for (let i = 0; i < req.files.length; i++) {
-      const uploadedUrl = await cloudinaryConfig.uploadBufferToCloudinary(req.files[i].buffer);
+      const uploadedUrl = await imageStore.saveImage(req.files[i].buffer);
       imageUrls.push(uploadedUrl);
     }
 
@@ -282,7 +282,7 @@ async function updateProduct(req, res, next) {
     const newImageUrls = [];
     if (req.files && req.files.length > 0) {
       for (let i = 0; i < req.files.length; i++) {
-        const uploadedUrl = await cloudinaryConfig.uploadBufferToCloudinary(req.files[i].buffer);
+        const uploadedUrl = await imageStore.saveImage(req.files[i].buffer);
         newImageUrls.push(uploadedUrl);
       }
     }
@@ -306,6 +306,9 @@ async function updateProduct(req, res, next) {
     );
 
     if (!savedProduct) {
+            await imageStore.deleteImages(finalImages.filter(function (url) {
+        return !product.images.includes(url);
+      }));
       return res.status(409).json({ message: 'This product changed while you were editing. Reload the page.' });
     }
 
@@ -329,7 +332,11 @@ async function deleteProduct(req, res, next) {
     if (!deletedProduct) {
       return res.status(404).json({ message: 'Product not found.' });
     }
-
+    
+    await imageStore.deleteImages(deletedProduct.images);
+        await imageStore.deleteImages(product.images.filter(function (url) {
+      return !finalImages.includes(url);
+    }));
     res.json({ message: 'Product deleted successfully.' });
   } catch (error) {
     next(error);
