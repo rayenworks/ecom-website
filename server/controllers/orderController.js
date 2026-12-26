@@ -143,6 +143,10 @@ async function createOrder(req, res, next) {
       return res.status(400).json({ message: 'Order items are invalid.' });
     }
 
+    if (requestedItems.length > 5 || requestedItems.some(function (item) { return item.quantity > 3; })) {
+      return res.status(400).json({ message: 'Maximum 5 different items and 3 of each.' });
+    }
+    
     const orderItems = [];
     let total = 0;
 
