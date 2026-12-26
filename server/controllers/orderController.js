@@ -14,25 +14,38 @@ function isValidWilaya(wilaya) {
 }
 
 function isValidPhone(phone) {
-  if (phone.length < 9 || phone.length > 20) {
-    return false;
-  }
-
-  const allowedChars = '0123456789+ -';
-  let digitCount = 0;
-
-  for (let i = 0; i < phone.length; i++) {
-    const ch = phone[i];
-    if (allowedChars.indexOf(ch) === -1) {
-      return false;
-    }
-    if (ch >= '0' && ch <= '9') {
-      digitCount = digitCount + 1;
-    }
-  }
-
-  return digitCount >= 9;
+  return /^(\+213|00213|0)([5-7]\d{8}|[2-4]\d{7})$/.test(phone.replace(/[ -]/g, ''));
 }
+
+function fail(statusCode, message) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+async function runInTransaction(work) {
+  const session = await mongoose.startSession();
+  try {
+    let result;
+    await session.withTransaction(async function () {
+      result = await work(session);
+    });
+    return result;
+  } finally {
+    await session.endSession();
+  }
+}
+
+const NEXT_STATUSES = {
+  new: ['confirmed', 'cancelled'],
+  pending_confirmation: ['confirmed', 'cancelled'],
+  confirmed: ['shipped', 'cancelled'],
+  shipped: ['delivered', 'refused', 'returned'],
+  delivered: ['returned'],
+  refused: [],
+  returned: [],
+  cancelled: []
+};
 
 function mergeOrderItems(rawItems) {
   const merged = [];
@@ -76,7 +89,7 @@ function mergeOrderItems(rawItems) {
   return merged;
 }
 
-async function restoreOrderStock(items) {
+async function restoreOrderStock(items, session) {
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
     await Product.updateOne(
@@ -88,14 +101,13 @@ async function restoreOrderStock(items) {
         $inc: {
           'sizes.$.stock': item.quantity
         }
-      }
+      },
+      { session: session }
     );
   }
 }
 
 async function createOrder(req, res, next) {
-  const deductedItems = [];
-
   try {
     let customerName = '';
     if (req.body && typeof req.body.customerName === 'string') {
@@ -146,117 +158,53 @@ async function createOrder(req, res, next) {
     if (requestedItems.length > 5 || requestedItems.some(function (item) { return item.quantity > 3; })) {
       return res.status(400).json({ message: 'Maximum 5 different items and 3 of each.' });
     }
-    
-    const orderItems = [];
-    let total = 0;
 
-    for (let i = 0; i < requestedItems.length; i++) {
-      const requested = requestedItems[i];
-      const product = await Product.findById(requested.productId);
+    const order = await runInTransaction(async function (session) {
+      const orderItems = [];
+      let total = 0;
 
-      if (!product) {
-        await restoreOrderStock(deductedItems);
-        return res.status(404).json({ message: 'One of the products in your cart no longer exists.' });
-      }
+      for (const requested of requestedItems) {
+        const product = await Product.findOneAndUpdate(
+          {
+            _id: requested.productId,
+            sizes: { $elemMatch: { size: requested.size, stock: { $gte: requested.quantity } } }
+          },
+          { $inc: { 'sizes.$.stock': -requested.quantity } },
+          { new: true, session: session }
+        );
 
-      let matchedSize = null;
-      for (let j = 0; j < product.sizes.length; j++) {
-        if (product.sizes[j].size === requested.size) {
-          matchedSize = product.sizes[j];
-          break;
+        if (!product) {
+          throw fail(400, 'An item in your cart is no longer available in that quantity.');
         }
-      }
 
-      if (!matchedSize) {
-        await restoreOrderStock(deductedItems);
-        return res.status(400).json({
-          message: 'Size ' + requested.size + ' is not available for ' + product.name + '.'
+        orderItems.push({
+          productId: product._id,
+          name: product.name,
+          size: requested.size,
+          quantity: requested.quantity,
+          price: product.price
         });
+        total += product.price * requested.quantity;
       }
 
-      if (matchedSize.stock < requested.quantity) {
-        await restoreOrderStock(deductedItems);
-        return res.status(400).json({
-          message: 'Not enough stock for ' + product.name + ' (size ' + requested.size + '). Available: ' + matchedSize.stock + '.'
-        });
-      }
-
-      const updatedProduct = await Product.findOneAndUpdate(
-        {
-          _id: product._id,
-          sizes: {
-            $elemMatch: {
-              size: requested.size,
-              stock: { $gte: requested.quantity }
-            }
-          }
-        },
-        {
-          $inc: {
-            'sizes.$.stock': -requested.quantity
-          }
-        },
-        { new: true }
-      );
-
-      if (!updatedProduct) {
-        await restoreOrderStock(deductedItems);
-        return res.status(400).json({
-          message: 'Not enough stock for ' + product.name + ' (size ' + requested.size + ').'
-        });
-      }
-
-      deductedItems.push({
-        productId: product._id,
-        size: requested.size,
-        quantity: requested.quantity
-      });
-
-      orderItems.push({
-        productId: product._id,
-        name: product.name,
-        size: requested.size,
-        quantity: requested.quantity,
-        price: product.price
-      });
-
-      total = total + product.price * requested.quantity;
-    }
-
-    const order = await Order.create({
-      customerName: customerName,
-      phone: phone,
-      wilaya: wilaya,
-      commune: commune,
-      address: address,
-      items: orderItems,
-      total: total,
-      status: 'pending_confirmation',
-      statusReason: '',
-      statusHistory: [
-        {
-          status: 'pending_confirmation',
-          reason: '',
-          date: new Date()
-        }
-      ],
-      deliveryCompany: '',
-      trackingCode: ''
+      const created = await Order.create([{
+        customerName: customerName,
+        phone: phone,
+        wilaya: wilaya,
+        commune: commune,
+        address: address,
+        items: orderItems,
+        total: total,
+        statusHistory: [{ status: 'pending_confirmation' }]
+      }], { session: session });
+      return created[0];
     });
 
     res.status(201).json({
       message: 'Order placed successfully.',
-      order: {
-        id: order._id,
-        total: order.total,
-        status: order.status,
-        createdAt: order.createdAt
-      }
+      order: { id: order._id, total: order.total, status: order.status, createdAt: order.createdAt }
     });
   } catch (error) {
-    if (deductedItems.length > 0) {
-      await restoreOrderStock(deductedItems);
-    }
     next(error);
   }
 }
@@ -288,7 +236,7 @@ async function getOrders(req, res, next) {
 
     const dateFilter = {};
     if (req.query.startDate && typeof req.query.startDate === 'string') {
-      const start = new Date(req.query.startDate + 'T00:00:00.000Z');
+      const start = new Date(req.query.startDate + 'T00:00:00.000+01:00');
       if (isNaN(start.getTime())) {
         return res.status(400).json({ message: 'Invalid start date.' });
       }
@@ -296,7 +244,7 @@ async function getOrders(req, res, next) {
     }
 
     if (req.query.endDate && typeof req.query.endDate === 'string') {
-      const end = new Date(req.query.endDate + 'T23:59:59.999Z');
+      const end = new Date(req.query.endDate + 'T23:59:59.999+01:00');
       if (isNaN(end.getTime())) {
         return res.status(400).json({ message: 'Invalid end date.' });
       }
@@ -307,8 +255,9 @@ async function getOrders(req, res, next) {
       filter.createdAt = dateFilter;
     }
 
-    const orders = await Order.find(filter).sort({ createdAt: -1 });
-    res.json({ orders: orders });
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const orders = await Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * 50).limit(51);
+    res.json({ orders: orders.slice(0, 50), hasMore: orders.length > 50 });
   } catch (error) {
     next(error);
   }
@@ -370,45 +319,28 @@ async function updateOrderStatus(req, res, next) {
       trackingCode = req.body.trackingCode.trim();
     }
 
-    const order = await Order.findById(orderId);
-    if (!order) {
-      return res.status(404).json({ message: 'Order not found.' });
-    }
-    
-    if (order.stockRestored && newStatus !== order.status) {
-      return res.status(400).json({ message: 'This order is closed.' });
-    }
-
-    if (newStatus === 'cancelled' && !order.stockRestored) {
-      const lockedOrder = await Order.findOneAndUpdate(
-        { _id: order._id, stockRestored: false },
-        { $set: { stockRestored: true } },
-        { new: true }
-      );
-      if (lockedOrder) {
-        await restoreOrderStock(order.items);
-        order.stockRestored = true;
+    const order = await runInTransaction(async function (session) {
+      const found = await Order.findById(orderId).session(session);
+      if (!found) {
+        throw fail(404, 'Order not found.');
       }
-    }
-
-    if (newStatus === 'shipped' && trackingCode) {
-      order.trackingCode = trackingCode;
-    }
-
-    order.status = newStatus;
-    order.statusReason = reason;
-    order.statusHistory.push({
-      status: newStatus,
-      reason: reason,
-      date: new Date()
+      if (newStatus !== found.status && !NEXT_STATUSES[found.status].includes(newStatus)) {
+        throw fail(400, 'This status change is not allowed.');
+      }
+      if (newStatus === 'cancelled' && !found.stockRestored) {
+        await restoreOrderStock(found.items, session);
+        found.stockRestored = true;
+      }
+      if (newStatus === 'shipped' && trackingCode) {
+        found.trackingCode = trackingCode;
+      }
+      found.status = newStatus;
+      found.statusReason = reason;
+      found.statusHistory.push({ status: newStatus, reason: reason });
+      return found.save({ session: session });
     });
 
-    await order.save();
-
-    res.json({
-      message: 'Order status updated.',
-      order: order
-    });
+    res.json({ message: 'Order status updated.', order: order });
   } catch (error) {
     next(error);
   }
@@ -421,36 +353,23 @@ async function confirmReturnReceived(req, res, next) {
       return res.status(400).json({ message: 'Invalid order ID.' });
     }
 
-    const order = await Order.findById(orderId);
-    if (!order) {
-      return res.status(404).json({ message: 'Order not found.' });
-    }
-
-        if (order.status !== 'returned' && order.status !== 'refused') {
-      return res.status(400).json({ message: 'Order must be refused or returned first.' });
-    }
-
-    if (order.stockRestored) {
-      return res.status(400).json({ message: 'Stock for this returned order was already restored.' });
-    }
-
-    const lockedOrder = await Order.findOneAndUpdate(
-      { _id: order._id, stockRestored: false },
-      { $set: { stockRestored: true } },
-      { new: true }
-    );
-
-    if (!lockedOrder) {
-      return res.status(400).json({ message: 'Stock for this returned order was already restored.' });
-    }
-
-    await restoreOrderStock(order.items);
-    order.stockRestored = true;
-
-    res.json({
-      message: 'Returned item confirmed and stock restored.',
-      order: order
+    const order = await runInTransaction(async function (session) {
+      const found = await Order.findById(orderId).session(session);
+      if (!found) {
+        throw fail(404, 'Order not found.');
+      }
+      if (found.status !== 'returned' && found.status !== 'refused') {
+        throw fail(400, 'Order must be refused or returned first.');
+      }
+      if (found.stockRestored) {
+        throw fail(400, 'Stock was already restored.');
+      }
+      await restoreOrderStock(found.items, session);
+      found.stockRestored = true;
+      return found.save({ session: session });
     });
+
+    res.json({ message: 'Returned item confirmed and stock restored.', order: order });
   } catch (error) {
     next(error);
   }
@@ -472,7 +391,7 @@ async function updateOrderTracking(req, res, next) {
       return res.status(400).json({ message: 'Tracking code is required.' });
     }
 
-    let deliveryCompany = 'Yalidine';
+    let deliveryCompany = '';
     if (req.body && typeof req.body.deliveryCompany === 'string' && req.body.deliveryCompany.trim()) {
       deliveryCompany = req.body.deliveryCompany.trim();
     }
