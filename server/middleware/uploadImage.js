@@ -1,5 +1,6 @@
 const multer = require('multer');
 const imageStore = require('../services/imageStore');
+
 const ALLOWED_MIME_TYPES = [
   'image/jpeg',
   'image/png',

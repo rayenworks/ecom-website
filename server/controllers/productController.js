@@ -292,7 +292,7 @@ async function updateProduct(req, res, next) {
       return res.status(400).json({ message: 'Product must have at least one image.' });
     }
 
-        const savedProduct = await Product.findOneAndUpdate(
+    const savedProduct = await Product.findOneAndUpdate(
       { _id: productId, updatedAt: req.body.updatedAt },
       {
         name: name,
@@ -306,11 +306,15 @@ async function updateProduct(req, res, next) {
     );
 
     if (!savedProduct) {
-            await imageStore.deleteImages(finalImages.filter(function (url) {
+      await imageStore.deleteImages(finalImages.filter(function (url) {
         return !product.images.includes(url);
       }));
       return res.status(409).json({ message: 'This product changed while you were editing. Reload the page.' });
     }
+
+    await imageStore.deleteImages(product.images.filter(function (url) {
+      return !finalImages.includes(url);
+    }));
 
     res.json({
       message: 'Product updated successfully.',
@@ -332,11 +336,9 @@ async function deleteProduct(req, res, next) {
     if (!deletedProduct) {
       return res.status(404).json({ message: 'Product not found.' });
     }
-    
+
     await imageStore.deleteImages(deletedProduct.images);
-        await imageStore.deleteImages(product.images.filter(function (url) {
-      return !finalImages.includes(url);
-    }));
+
     res.json({ message: 'Product deleted successfully.' });
   } catch (error) {
     next(error);
