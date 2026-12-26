@@ -295,13 +295,6 @@
   font-size: 0.9rem;
 }
 
-.delivery-actions {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-bottom: var(--space-sm);
-}
-
 .form-card {
   max-width: 42rem;
   padding: var(--space-md);
