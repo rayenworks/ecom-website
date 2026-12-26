@@ -5,7 +5,7 @@ const rateLimiter = require('../middleware/rateLimiter');
 
 const router = express.Router();
 
-router.post('/', rateLimiter.orderRateLimiter, orderController.createOrder);
+router.post('/', rateLimiter.failedOrderRateLimiter, rateLimiter.orderRateLimiter, orderController.createOrder);
 router.get('/', requireOwner, orderController.getOrders);
 router.get('/:id', requireOwner, orderController.getOrderById);
 router.patch('/:id/status', requireOwner, orderController.updateOrderStatus);
