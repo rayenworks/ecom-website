@@ -13,6 +13,7 @@ const loginRateLimiter = rateLimit({
 const orderRateLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 3,
+  skipFailedRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -20,7 +21,19 @@ const orderRateLimiter = rateLimit({
   }
 });
 
+const failedOrderRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 20,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: 'Too many failed attempts. Please try again later.'
+  }
+});
+
 module.exports = {
   loginRateLimiter: loginRateLimiter,
-  orderRateLimiter: orderRateLimiter
+  orderRateLimiter: orderRateLimiter,
+  failedOrderRateLimiter: failedOrderRateLimiter
 };
