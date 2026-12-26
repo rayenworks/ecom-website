@@ -1,5 +1,5 @@
 const multer = require('multer');
-
+const imageStore = require('../services/imageStore');
 const ALLOWED_MIME_TYPES = [
   'image/jpeg',
   'image/png',
@@ -38,6 +38,14 @@ const upload = multer({
   fileFilter: imageFileFilter
 });
 
-const uploadProductImages = upload.array('images', MAX_FILES_COUNT);
+function checkImageContent(req, res, next) {
+  const files = req.files || [];
+  if (files.every(function (file) { return imageStore.getExtension(file.buffer) !== null; })) {
+    return next();
+  }
+  res.status(400).json({ message: 'One of the files is not a real image.' });
+}
+
+const uploadProductImages = [upload.array('images', MAX_FILES_COUNT), checkImageContent];
 
 module.exports = uploadProductImages;
