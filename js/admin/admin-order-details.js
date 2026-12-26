@@ -124,7 +124,7 @@ function renderOrderDetails(order) {
   returnStockStatus.textContent = '';
   returnStockStatus.classList.remove('feedback-error', 'feedback-success');
 
-  if (order.status === 'returned' && !order.stockRestored) {
+  if ((order.status === 'returned' || order.status === 'refused') && !order.stockRestored) {
     confirmReturnWrap.classList.remove('is-hidden');
   } else {
     confirmReturnWrap.classList.add('is-hidden');

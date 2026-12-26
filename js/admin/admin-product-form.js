@@ -1,4 +1,5 @@
 let editingProductId = '';
+let loadedUpdatedAt = '';
 
 function showProductFormFeedback(message, isError) {
   const feedbackEl = document.getElementById('product-form-feedback');
@@ -247,6 +248,7 @@ async function initializeProductForm() {
     try {
       const data = await apiRequest('/api/products/' + encodeURIComponent(editingProductId));
       const product = data.product;
+        loadedUpdatedAt = product.updatedAt;
 
       document.getElementById('product-name').value = product.name;
       const productCategory = product.category || 'top';
@@ -353,6 +355,7 @@ async function initializeProductForm() {
           method: 'POST',
           body: formData
         });
+              formData.append('updatedAt', loadedUpdatedAt);
       }
 
       window.location.href = '/pages/admin/products.html';
