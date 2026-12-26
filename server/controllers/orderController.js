@@ -370,6 +370,10 @@ async function updateOrderStatus(req, res, next) {
     if (!order) {
       return res.status(404).json({ message: 'Order not found.' });
     }
+    
+    if (order.stockRestored && newStatus !== order.status) {
+      return res.status(400).json({ message: 'This order is closed.' });
+    }
 
     if (newStatus === 'cancelled' && !order.stockRestored) {
       const lockedOrder = await Order.findOneAndUpdate(
@@ -418,8 +422,8 @@ async function confirmReturnReceived(req, res, next) {
       return res.status(404).json({ message: 'Order not found.' });
     }
 
-    if (order.status !== 'returned') {
-      return res.status(400).json({ message: 'Order must be marked as Customer return first.' });
+        if (order.status !== 'returned' && order.status !== 'refused') {
+      return res.status(400).json({ message: 'Order must be refused or returned first.' });
     }
 
     if (order.stockRestored) {

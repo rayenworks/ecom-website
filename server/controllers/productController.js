@@ -292,18 +292,26 @@ async function updateProduct(req, res, next) {
       return res.status(400).json({ message: 'Product must have at least one image.' });
     }
 
-    product.name = name;
-    product.description = description;
-    product.category = category;
-    product.price = price;
-    product.images = finalImages;
-    product.sizes = finalSizes;
+        const savedProduct = await Product.findOneAndUpdate(
+      { _id: productId, updatedAt: req.body.updatedAt },
+      {
+        name: name,
+        description: description,
+        category: category,
+        price: price,
+        images: finalImages,
+        sizes: finalSizes
+      },
+      { new: true, runValidators: true }
+    );
 
-    await product.save();
+    if (!savedProduct) {
+      return res.status(409).json({ message: 'This product changed while you were editing. Reload the page.' });
+    }
 
     res.json({
       message: 'Product updated successfully.',
-      product: product
+      product: savedProduct
     });
   } catch (error) {
     next(error);
